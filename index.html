@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calculadora de Precio con IVA</title>
+  <style>
+    /* Reset simple */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+
+    body {
+      font-family: Inter, Arial, sans-serif;
+      background: #f7f7f7;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 520px;
+      min-width: 260px;
+    }
+
+    h2 { text-align:center; margin: 0 0 12px 0; font-size: 20px }
+    label { font-weight:600; display:block; margin-top:12px; font-size:14px }
+
+    input[type=number] {
+      width:100%;
+      padding:12px 14px;
+      border-radius:8px;
+      border:1px solid #e0e0e0;
+      font-size:16px;
+      margin-top:6px;
+      appearance: none;
+    }
+
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px }
+    .note { margin-top:12px; font-size:13px; color:#555 }
+    .footer { margin-top:16px; text-align:center; font-size:13px; color:#666 }
+
+    /* Mejoras para mobile: se vuelve una columna y aumenta el tamaño táctil */
+    @media (max-width: 520px) {
+      body { padding: 14px; }
+      .card { padding:16px; }
+      h2 { font-size:18px }
+      input[type=number] { padding:14px; font-size:18px }
+      .row { grid-template-columns: 1fr; }
+      label { font-size:15px }
+      .note { font-size:14px }
+    }
+
+    /* Pequeños ajustes para pantallas muy anchas */
+    @media (min-width: 900px) {
+      .card { box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Calculadora de Precio con IVA</h2>
+
+    <label for="costo">Costo del producto (lo que te costó)</label>
+    <input inputmode="numeric" pattern="[0-9]*" type="number" id="costo" step="1" min="0" placeholder="Ej: 1722" />
+
+    <label for="precioSinIva">Precio SIN IVA (valor base que quieres recibir)</label>
+    <input inputmode="numeric" pattern="[0-9]*" type="number" id="precioSinIva" step="1" min="0" placeholder="Ej: 4500" />
+
+    <div class="row">
+      <div>
+        <label for="precioConIva">Precio final con IVA</label>
+        <input inputmode="numeric" pattern="[0-9]*" type="number" id="precioConIva" step="1" min="0" placeholder="Se calcula" />
+      </div>
+      <div>
+        <label for="gananciaReal">Ganancia real</label>
+        <input inputmode="numeric" pattern="[0-9]*" type="number" id="gananciaReal" step="1" min="0" placeholder="Se calcula" />
+      </div>
+    </div>
+
+    <p class="note">Nota: la ganancia real se calcula usando el <strong>Precio SIN IVA</strong>: Ganancia = Precio SIN IVA − Costo. Puedes editar cualquiera de los 4 campos y los demás se actualizarán automáticamente.</p>
+    <p class="footer">Factor IVA usado: 19% (1.19). Cambiarlo en la variable <code>IVA_FACTOR</code> si necesitas otro porcentaje.</p>
+  </div>
+
+  <script>
+    const IVA_FACTOR = 1.19;
+
+    const inpCosto = document.getElementById('costo');
+    const inpPrecioSin = document.getElementById('precioSinIva');
+    const inpPrecioCon = document.getElementById('precioConIva');
+    const inpGanancia = document.getElementById('gananciaReal');
+
+    // bandera para evitar loops cuando actualizamos inputs por código
+    let programmatic = false;
+
+    function toNumber(v){
+      const n = parseFloat(v);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function round(v){
+      // redondeo a entero; cambia si quieres decimales
+      return Math.round(v);
+    }
+
+    function updateFromCostoOrPrecioSin(){
+      const costo = toNumber(inpCosto.value);
+      const precioSin = toNumber(inpPrecioSin.value);
+
+      const precioCon = precioSin * IVA_FACTOR;
+      const ganancia = precioSin - costo; // **ganancia real como pediste**
+
+      programmatic = true;
+      inpPrecioCon.value = round(precioCon);
+      inpGanancia.value = round(ganancia);
+      programmatic = false;
+    }
+
+    function updateFromPrecioCon(){
+      const costo = toNumber(inpCosto.value);
+      const precioCon = toNumber(inpPrecioCon.value);
+
+      const precioSin = precioCon / IVA_FACTOR;
+      const ganancia = precioSin - costo;
+
+      programmatic = true;
+      inpPrecioSin.value = round(precioSin);
+      inpGanancia.value = round(ganancia);
+      programmatic = false;
+    }
+
+    function updateFromGanancia(){
+      const costo = toNumber(inpCosto.value);
+      const ganancia = toNumber(inpGanancia.value);
+
+      const precioSin = ganancia + costo;
+      const precioCon = precioSin * IVA_FACTOR;
+
+      programmatic = true;
+      inpPrecioSin.value = round(precioSin);
+      inpPrecioCon.value = round(precioCon);
+      programmatic = false;
+    }
+
+    // listeners
+    inpCosto.addEventListener('input', () => { if (!programmatic) updateFromCostoOrPrecioSin(); });
+    inpPrecioSin.addEventListener('input', () => { if (!programmatic) updateFromCostoOrPrecioSin(); });
+    inpPrecioCon.addEventListener('input', () => { if (!programmatic) updateFromPrecioCon(); });
+    inpGanancia.addEventListener('input', () => { if (!programmatic) updateFromGanancia(); });
+
+    // inicializa si hay valores pre-llenados
+    updateFromCostoOrPrecioSin();
+  </script>
+</body>
+</html>
